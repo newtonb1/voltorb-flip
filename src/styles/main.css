@@ -1,0 +1,872 @@
+:root {
+  color-scheme: dark;
+  font-family: 'Rubik', system-ui, sans-serif;
+  --vf-radius: 2px; /* minimal, stepped rather than smooth — keeps the pixel feel */
+
+  /* field */
+  --vf-field: #249255; /* game background + LIGHT checkerboard square */
+  --vf-banner: #186f4d; /* title banner + DARK checkerboard square */
+
+  /* cards */
+  --vf-card: #a9746d; /* flipped card face, behind numbers and Voltorb */
+  --vf-card-num: #2a1c18; /* digit on a flipped card (dark) */
+  --vf-border: #ffffff; /* white borders throughout the UI */
+
+  /* row/column line colors — positions 1..5 for BOTH rows and columns */
+  --vf-line-1: #d75a3f; /* red */
+  --vf-line-2: #369c31; /* green */
+  --vf-line-3: #e08f2b; /* yellow */
+  --vf-line-4: #2879f5; /* blue */
+  --vf-line-5: #b142d8; /* purple */
+
+  /* readouts */
+  --vf-info-num: #000000; /* points + voltorb-count digits inside info squares */
+  --vf-coin-bg: #17140f; /* inset coin-count readout background */
+  --vf-gold: #e8c14a; /* level / title highlight */
+  --vf-cream-text: #fdf6e3; /* text on the banner */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--vf-field);
+  color: var(--vf-cream-text);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.app {
+  width: min(92vw, 60rem);
+  padding: 1rem;
+}
+
+.app-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.app-main {
+  flex: 1 1 30rem;
+  min-width: 0;
+  max-width: 30rem;
+}
+
+.app-side {
+  flex: 1 1 24rem;
+  max-width: 26rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.view {
+  display: none;
+}
+
+.app.mode-play .view-play {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.app.mode-solver-tool .view-solver {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.mode-tabs {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.mode-tab {
+  flex: 1;
+  justify-content: center;
+}
+
+.solver-tool-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.6rem;
+}
+
+/* row/column → line-color mapping, shared by tiles and hint panels */
+[data-row='0'] {
+  --row-color: var(--vf-line-1);
+}
+[data-row='1'] {
+  --row-color: var(--vf-line-2);
+}
+[data-row='2'] {
+  --row-color: var(--vf-line-3);
+}
+[data-row='3'] {
+  --row-color: var(--vf-line-4);
+}
+[data-row='4'] {
+  --row-color: var(--vf-line-5);
+}
+[data-col='0'] {
+  --col-color: var(--vf-line-1);
+}
+[data-col='1'] {
+  --col-color: var(--vf-line-2);
+}
+[data-col='2'] {
+  --col-color: var(--vf-line-3);
+}
+[data-col='3'] {
+  --col-color: var(--vf-line-4);
+}
+[data-col='4'] {
+  --col-color: var(--vf-line-5);
+}
+
+/* ---------- HUD ---------- */
+
+.hud {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.hud-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--vf-banner);
+  border: 2px solid var(--vf-border);
+  border-radius: var(--vf-radius);
+}
+
+.hud-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.hud-title {
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: 0.03em;
+  color: var(--vf-cream-text);
+}
+
+.hud-level {
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: 0.05em;
+  color: var(--vf-gold);
+}
+
+.hud-instruction {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--vf-cream-text);
+  opacity: 0.85;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.9rem;
+  justify-content: center;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--vf-cream-text);
+}
+
+.legend-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  background: var(--vf-card);
+  color: var(--vf-card-num);
+  border: 2px solid var(--vf-border);
+  border-radius: var(--vf-radius);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.legend-voltorb-icon {
+  width: 2.2rem;
+  height: 2.2rem;
+  object-fit: contain;
+}
+
+.hud-coins {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.coin-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: var(--vf-banner);
+  border: 2px solid var(--vf-border);
+  border-radius: var(--vf-radius);
+  padding: 0.35rem 0.6rem;
+}
+
+.coin-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--vf-cream-text);
+}
+
+.coin-digits {
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--vf-gold);
+  background: var(--vf-coin-bg);
+  border-radius: var(--vf-radius);
+  padding: 0.15rem 0.5rem;
+  box-shadow: inset 0 0 0.3rem rgba(0, 0, 0, 0.7);
+}
+
+.hud-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.hud-actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  border: 2px solid var(--vf-border);
+  background: var(--vf-banner);
+  color: var(--vf-cream-text);
+  border-radius: var(--vf-radius);
+  padding: 0.4rem 0.75rem;
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 0.95rem;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn.active {
+  background: var(--vf-gold);
+  color: var(--vf-card-num);
+}
+
+.btn-icon {
+  width: 1.8rem;
+  height: 1.8rem;
+  object-fit: contain;
+}
+
+/* ---------- Board layout ---------- */
+
+.board-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 4.5rem;
+  grid-template-rows: 1fr 4.5rem;
+  gap: 0.5rem;
+}
+
+.tiles {
+  grid-column: 1;
+  grid-row: 1;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 0.4rem;
+}
+
+.row-hints {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-rows: repeat(5, 1fr);
+  gap: 0.4rem;
+}
+
+.col-hints {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.4rem;
+}
+
+.corner {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.hint {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--vf-radius);
+  padding: 0.2rem;
+  overflow: hidden;
+}
+
+.hint[data-row] {
+  background: var(--row-color);
+  border: 2px solid var(--vf-border);
+}
+
+.hint[data-col] {
+  background: var(--col-color);
+  border: 2px solid var(--vf-border);
+}
+
+.hint-sum {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.2rem, 5vw, 1.7rem);
+  line-height: 1;
+  color: var(--vf-info-num);
+}
+
+.hint-bombs {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.hint-voltorb-icon {
+  width: 1.9rem;
+  height: 1.9rem;
+  object-fit: contain;
+}
+
+.hint-voltorbs {
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.9rem, 3.5vw, 1.15rem);
+  line-height: 1;
+  color: var(--vf-info-num);
+}
+
+/* ---------- Tiles ---------- */
+
+.tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  perspective: 40rem;
+  cursor: pointer;
+}
+
+.tile:disabled {
+  cursor: default;
+}
+
+/* row/column bridges, drawn in the gaps between tiles */
+.tile::before,
+.tile::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.tile::before {
+  top: 50%;
+  right: -0.42rem;
+  width: 0.42rem;
+  height: 0.5rem;
+  transform: translateY(-50%);
+  background: var(--row-color);
+  border: 1px solid var(--vf-border);
+}
+
+.tile[data-col='4']::before {
+  content: none;
+}
+
+.tile::after {
+  left: 50%;
+  bottom: -0.42rem;
+  width: 0.5rem;
+  height: 0.42rem;
+  transform: translateX(-50%);
+  background: var(--col-color);
+  border: 1px solid var(--vf-border);
+}
+
+.tile[data-row='4']::after {
+  content: none;
+}
+
+.tile-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.45s cubic-bezier(0.4, 0.1, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.tile.flipped .tile-inner {
+  transform: rotateY(180deg);
+}
+
+.tile-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--vf-radius);
+  border: 2px solid var(--vf-border);
+  backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.tile-front {
+  background: var(--vf-field);
+}
+
+.tile:not(:disabled) .tile-front:hover {
+  border-color: var(--vf-gold);
+}
+
+.tile.recommended .tile-front {
+  border-color: var(--vf-gold);
+  box-shadow: 0 0 0.6rem var(--vf-gold);
+}
+
+.checkerboard {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+
+.checker-dark {
+  background: var(--vf-banner);
+}
+
+.checker-light {
+  background: var(--vf-field);
+}
+
+.tile-back {
+  transform: rotateY(180deg);
+  background: var(--vf-card);
+  color: var(--vf-card-num);
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-size: clamp(1.2rem, 5vw, 2rem);
+  font-weight: 700;
+}
+
+/* the only clean uniform integer downscale of the 315×250 native sprite is ÷5 */
+.voltorb-real {
+  width: 3.9375rem; /* 63px */
+  height: 3.125rem; /* 50px */
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.value-voltorb {
+  display: none;
+}
+
+.tile.is-voltorb .value-number {
+  display: none;
+}
+
+.tile.is-voltorb .value-voltorb {
+  display: block;
+}
+
+/* ---------- Memo marks ---------- */
+
+.memo-marks {
+  position: absolute;
+  inset: 0.2rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  pointer-events: none;
+}
+
+.tiles.mode-memo .memo-marks {
+  pointer-events: auto;
+}
+
+.memo-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--vf-cream-text);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  border-radius: var(--vf-radius);
+}
+
+.tiles.mode-memo .memo-mark:hover {
+  opacity: 0.5;
+}
+
+.memo-mark.marked {
+  opacity: 1;
+  color: var(--vf-gold);
+}
+
+.memo-mark-voltorb::before {
+  content: '●';
+  color: var(--vf-line-1);
+}
+
+/* ---------- Solver overlay ---------- */
+
+.solver-percent {
+  position: absolute;
+  bottom: 0.15rem;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.65rem;
+  color: var(--vf-cream-text);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  display: none;
+}
+
+.tiles.solver-visible .tile:not(.flipped) .solver-percent {
+  display: block;
+}
+
+/* ---------- Round-end overlay ---------- */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 30, 20, 0.75);
+  border-radius: var(--vf-radius);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.overlay-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  background: #ffffff;
+  border-radius: var(--vf-radius);
+  padding: 1.5rem 2rem;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.overlay-title {
+  margin: 0;
+  font-family: 'Rubik', system-ui, sans-serif;
+  color: #000000;
+}
+
+.overlay-detail {
+  margin: 0;
+  color: #000000;
+}
+
+/* ---------- Explainer panel (in-game help screens) ---------- */
+
+/* Always visible. max-height is set inline (see observeSidePanelHeight) to match the
+   board column's rendered height, so the panel scrolls internally instead of growing
+   the page taller than the board. */
+.explainer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  overflow-y: auto;
+  background: var(--vf-banner);
+  border: 2px solid var(--vf-border);
+  border-radius: var(--vf-radius);
+  padding: 0.9rem 1rem;
+  color: var(--vf-cream-text);
+}
+
+.explainer-intro-play,
+.explainer-intro-solver {
+  display: none;
+}
+
+.app.mode-play .explainer-intro-play {
+  display: block;
+}
+
+.app.mode-solver-tool .explainer-intro-solver {
+  display: block;
+}
+
+.explainer-heading {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  color: var(--vf-gold);
+}
+
+.explainer-intro > * {
+  margin: 0 0 0.5rem;
+}
+
+.explainer-intro > *:last-child {
+  margin-bottom: 0;
+}
+
+.explainer-intro p {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+
+.explainer-subheading {
+  margin: 0.9rem 0 0.3rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--vf-gold);
+  opacity: 0.85;
+}
+
+.explainer-subheading:first-of-type {
+  margin-top: 0.2rem;
+}
+
+.explainer-note {
+  padding: 0.5rem 0.6rem;
+  border-left: 2px solid var(--vf-gold);
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: var(--vf-radius);
+  font-size: 0.75rem;
+  font-style: italic;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+
+.explainer-formula {
+  padding: 0.5rem 0.6rem;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: var(--vf-radius);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--vf-gold);
+  text-align: center;
+  word-break: break-word;
+}
+
+.explainer-empty {
+  display: none;
+  margin: 0;
+  font-size: 0.8rem;
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.explainer-empty.visible {
+  display: block;
+}
+
+.explainer-stats {
+  display: none;
+  gap: 0.6rem;
+}
+
+.explainer-stats.visible {
+  display: flex;
+}
+
+.explainer-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  background: var(--vf-coin-bg);
+  border-radius: var(--vf-radius);
+  padding: 0.5rem;
+}
+
+.explainer-stat-value {
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--vf-gold);
+}
+
+.explainer-stat-label {
+  font-size: 0.65rem;
+  text-align: center;
+  color: var(--vf-cream-text);
+  opacity: 0.8;
+}
+
+/* ---------- Solver tool grid ---------- */
+
+.tool-cell {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: pointer;
+  border-radius: var(--vf-radius);
+  border: 2px solid var(--vf-border);
+  background: var(--vf-field);
+  overflow: hidden;
+}
+
+.tool-cell:hover {
+  border-color: var(--vf-gold);
+}
+
+.tool-cell.recommended {
+  border-color: var(--vf-gold);
+  box-shadow: 0 0 0.6rem var(--vf-gold);
+}
+
+.tool-cell:not(.known) .value-number,
+.tool-cell:not(.known) .value-voltorb {
+  display: none;
+}
+
+.tool-cell.known .checkerboard {
+  display: none;
+}
+
+.tool-cell.known {
+  background: var(--vf-card);
+}
+
+.tool-cell .value-number {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vf-card-num);
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.2rem, 5vw, 2rem);
+}
+
+.tool-cell.is-voltorb .value-number {
+  display: none;
+}
+
+.tool-cell.is-voltorb .value-voltorb {
+  display: block;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.tool-cell:not(.known) .solver-percent {
+  display: block;
+  color: var(--vf-cream-text);
+}
+
+/* ---------- Solver tool hint inputs ---------- */
+
+.tool-hint-sum,
+.tool-hint-voltorbs {
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-weight: 700;
+  color: var(--vf-info-num);
+  background: transparent;
+  border: none;
+  text-align: center;
+  width: 100%;
+  -moz-appearance: textfield;
+}
+
+.tool-hint-sum::-webkit-inner-spin-button,
+.tool-hint-sum::-webkit-outer-spin-button,
+.tool-hint-voltorbs::-webkit-inner-spin-button,
+.tool-hint-voltorbs::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.tool-hint-sum {
+  flex: 1;
+  font-size: clamp(1.1rem, 4.5vw, 1.5rem);
+}
+
+.tool-hint-sum::placeholder,
+.tool-hint-voltorbs::placeholder {
+  color: rgba(0, 0, 0, 0.35);
+}
+
+.tool-hint-voltorbs {
+  font-size: clamp(0.85rem, 3vw, 1.05rem);
+}
+
+.tool-hint-sum:focus,
+.tool-hint-voltorbs:focus {
+  outline: 2px solid var(--vf-border);
+  outline-offset: -2px;
+}
